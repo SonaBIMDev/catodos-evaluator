@@ -1,0 +1,4 @@
+# Licences permissives uniquement (Apache, BSD, MIT). Pas de GPL ni d'AGPL.
+opencv-python-headless
+numpy
+pytest

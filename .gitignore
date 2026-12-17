@@ -1,0 +1,15 @@
+# Données du client et documents confidentiels : jamais dans Git
+IMAGES_SELECTIONNEES/
+Contrat/
+Sources/
+outputs/
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Windows
+Thumbs.db
