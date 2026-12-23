@@ -9,6 +9,7 @@ from engine.icl.bord import _fond_exterieur
 from engine.icl.cuivre import mesurer
 from engine.icl.pitting import analyser_zone
 from engine.icl.barre import mesurer_extremites
+from engine.icl.qualite import controler
 
 R = 2; PX = 5.9 / R; LISERE_MM = 10; W, H = 8354, 8268; Y_PLAQUE = 940 // R
 
@@ -46,10 +47,11 @@ if __name__ == "__main__":
         k = max(3, int(5 * PX) | 1); ep = cv2.morphologyEx(manque, cv2.MORPH_OPEN, np.ones((k, k), np.uint8))
         nn, lab, st, _ = cv2.connectedComponentsWithStats(ep, connectivity=8)
         zones = [[int(st[i][2] / PX), int(st[i][3] / PX)] for i in range(1, nn) if st[i][4] / PX ** 2 >= 25]
+        qc = controler(im, vert, PX)
         cu, _ = mesurer(im, union, PX); p = analyser_zone(g, pit_zone, PX)
         gap, blanc = soudure(im, orange); ok = np.where(gap >= 5)[0]
         xo = np.where(orange.any(axis=0))[0]; barre = mesurer_extremites(im, xo.min(), xo.max(), Y_PLAQUE, PX)
-        out[n] = dict(manque_zones_mm=zones, manque_total_mm2=round(float(ep.sum()) / PX ** 2),
+        out[n] = dict(calage=qc, manque_zones_mm=zones, manque_total_mm2=round(float(ep.sum()) / PX ** 2),
             cuivre_pct=round(float(cu), 2), pitting_piqures=int(p['piqures']), pitting_densite_cm2=round(float(p['densite_par_cm2']), 3),
             pitting_part_pct=round(float(p['part_piqures_pct']), 2),
             soudure_ecart_max_mm=round(float(np.nanmax(gap)), 1), soudure_longueur_ge5_mm=round(len(ok) / PX) if len(ok) else 0,

@@ -9,6 +9,7 @@ from engine.icl.pitting import analyser_zone
 from bench.run_tout import masques, charger, soudure, R, PX, Y_PLAQUE
 from bench.run_barre import profil
 from engine.icl.barre import mesurer_extremites
+from engine.icl.qualite import controler
 
 SEUIL_CUIVRE_PCT = 0.3  # en dessous : traces, pas de cuivre signalé
 
@@ -46,9 +47,10 @@ if __name__ == "__main__":
         for i in range(1, nn):
             x, y, w, h, a = st[i]
             if a / PX ** 2 >= 25: zones.append(f"{int(w/PX)}x{int(h/PX)}"); cv2.rectangle(out, (x - 6, y - 6), (x + w + 6, y + h + 6), BGR["manque"], 4)
-        marge = 420; out = np.vstack([np.full((marge, out.shape[1], 3), 255, np.uint8), out])
+        marge = 520; out = np.vstack([np.full((marge, out.shape[1], 3), 255, np.uint8), out])
         pil = Image.fromarray(cv2.cvtColor(out, cv2.COLOR_BGR2RGB)); d = ImageDraw.Draw(pil); F = ImageFont.truetype(POL, 46)
         pc = float(np.nanmax(gap)); M = marge
+        qc = controler(im, vert, PX)
         xo = np.where(orange.any(axis=0))[0]; bar = mesurer_extremites(im, xo.min(), xo.max(), Y_PLAQUE, PX); bmax = max(v['perte_max_mm'] for v in bar.values() if v)
         for seg in segs:
             ymax = int(top[seg].min()) if not np.all(np.isnan(top[seg])) else Y_PLAQUE - 150
@@ -66,6 +68,7 @@ if __name__ == "__main__":
                   (f"Cuivre (zones verte + bleue) : {cu_pct:.2f} %" if cuivre_ok else f"Cuivre : non détecté (traces {cu_pct:.2f} %, seuil {SEUIL_CUIVRE_PCT} %)"),
                   f"Pitting (zones verte + bleue) : {p['densite_par_cm2']:.3f} /cm², {p['piqures']} piqûres",
                   f"Soudure : défaut, voir cotes sur l'image" if segs else f"Soudure : écart max {pc:.1f} mm, aucune zone ≥ 5 mm",
+                  (f"Calage : OK (écarts de bord ≤ {max(abs(qc['decalage_gauche_mm']), abs(qc['decalage_droit_mm']), abs(qc['decalage_bas_mm'])):.0f} mm)" if qc["etat"] == "ok" else f"Calage : {qc['etat'].replace('_', ' ').upper()} - " + " ; ".join(qc["raisons"])),
                   f"Barre : perte max {bmax:.1f} mm (seuil 5 mm, extrémités)",
                   f"Paula : {PAULA[n]}"]
         for i, t in enumerate(lignes): d.text((30, 14 + 62 * i), t, font=F, fill=(0, 0, 0) if i else (180, 0, 0))
